@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Circular Flow Lab</title>
+<style>
+/*
+VOICE: calm, exact, product-page restraint; the water does the talking.
+IDEA: a glass hydraulic machine: a glass house and a glass factory joined by pipes, ringed by the Financial Sector, Government and Foreign Economies.
+PICTURE: the 3D machine fills the stage; liquid-glass labels sit off the model on grey leader lines.
+COLOUR and TYPE: near-black ground, clear water, orange-tinted withdrawals, green-tinted injections; system UI type.
+LAYOUT: stage left, frosted readings panel right (360px); on phones the panel is a sheet opened on request.
+*/
+:root{color-scheme:dark;--bg:#05070b;--ink:#f5f5f7;--mute:#a1a1aa;--line:rgba(255,255,255,.1);--card:rgba(255,255,255,.045);--blue:#0a84ff;--cyan:#64d2ff;--orange:#ff9f0a;--green:#30d158;--red:#ff453a;--clear:#9fd3d6}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden}
+button,select,input{font:inherit;color:inherit}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 360px;height:100%}
+.stage{position:relative;overflow:hidden;background:radial-gradient(70% 60% at 47% 40%,#565b65 0%,#3a3e46 38%,#24272d 70%,#17191d 100%)}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#gl.drag{cursor:grabbing}#gl.hot{cursor:pointer}
+.title{position:absolute;left:28px;top:22px;pointer-events:none;max-width:60%}
+.title h1{margin:0;font-size:30px;font-weight:600;letter-spacing:-.022em;line-height:1.08}
+.title p{margin:6px 0 0;color:var(--mute);font-size:14px}
+#leaders{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#leaders line{stroke:rgba(225,228,234,.55);stroke-width:1}
+#leaders circle{fill:none;stroke:rgba(235,238,242,.85);stroke-width:1.2}
+.labels{position:absolute;inset:0;pointer-events:none}
+.lab{position:absolute;left:0;top:0;white-space:nowrap;padding:2px 0;background:none;border:0;border-radius:0;font-size:14px;line-height:1.3;color:#f5f5f7;text-shadow:0 1px 2px rgba(0,0,0,.55);will-change:transform;text-align:left}
+.lab.l{text-align:right}.lab.c{text-align:center}
+.lab b{font-weight:600;letter-spacing:-.005em}
+.lab small{display:block;color:#c3c6cd;font-size:13px;font-variant-numeric:tabular-nums}
+.lab.sector{font-size:15px;font-weight:600;letter-spacing:-.01em}
+.lab.flow{pointer-events:auto;cursor:pointer}
+.lab.flow:hover b .nmx,.lab.flow.sel b .nmx{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+.tag{display:inline-block;width:9px;height:9px;margin:0 7px 1px 0;vertical-align:middle}
+.lab.l .tag{margin:0 0 1px 7px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.ar{display:inline-block;margin-left:5px;font-size:11px;width:10px}
+.ar.up{color:var(--green)}.ar.down{color:var(--red)}
+.hint{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);max-width:calc(100% - 24px);text-align:center;padding:9px 16px;border-radius:999px;background:rgba(22,24,30,.6);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--line);color:var(--mute);font-size:14px;pointer-events:none}
+.ctrl{position:absolute;right:18px;bottom:18px;width:min(420px,calc(100% - 24px));padding:14px 16px 12px;border-radius:20px;background:rgba(24,26,33,.72);backdrop-filter:blur(24px) saturate(170%);-webkit-backdrop-filter:blur(24px) saturate(170%);border:1px solid var(--line);box-shadow:0 20px 60px rgba(0,0,0,.45)}
+.ctrl[hidden],.hint[hidden]{display:none}
+.ctrl-h{display:flex;align-items:center;gap:8px}
+.ctrl-h b{font-size:16px}
+.ctrl-h .kind{color:var(--mute);font-size:13px}
+.ctrl-h .sp{flex:1}
+.pill{border:0;border-radius:999px;padding:8px 14px;min-height:36px;background:rgba(255,255,255,.1);cursor:pointer}
+.pill:hover{background:rgba(255,255,255,.16)}
+.pill.primary{background:var(--blue)}
+.ctrl-r{display:flex;align-items:center;gap:10px;margin:10px 0 6px}
+.step{width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.1);font-size:22px;line-height:1;cursor:pointer;flex:none}
+.step:hover{background:rgba(255,255,255,.17)}
+input[type=range]{flex:1;accent-color:var(--blue);height:44px}
+.ctrl-v{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.ctrl-v strong{color:var(--ink);font-size:15px;font-weight:600}
+button:focus-visible,select:focus-visible,input:focus-visible,.lab.flow:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.panel{background:rgba(14,16,21,.92);border-left:1px solid var(--line);overflow-y:auto;padding:22px 20px 28px;display:flex;flex-direction:column;gap:14px}
+.panel h2{margin:0 0 8px;font-size:13px;font-weight:600;color:var(--mute)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.sel-wrap label{display:block;font-size:13px;color:var(--mute);margin-bottom:6px}
+select{width:100%;min-height:44px;border-radius:12px;border:1px solid var(--line);background:#1b1e25;padding:0 12px;font-size:16px}
+.src{margin:8px 0 0;font-size:13px;color:var(--mute)}
+.eqn{font-size:21px;font-weight:600;letter-spacing:-.01em;margin:0;font-variant-numeric:tabular-nums}
+.eqn .op{display:inline-block;min-width:1.2em;text-align:center}
+.eqn.up .op{color:var(--green)}.eqn.down .op{color:var(--red)}
+.st-sub{margin:4px 0 10px;font-size:15px;font-weight:500}
+.st-sub.up{color:var(--green)}.st-sub.down{color:var(--red)}
+.jw{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.jw div{background:rgba(255,255,255,.04);border-radius:12px;padding:8px 10px}
+.jw span{display:block;font-size:13px;color:var(--mute)}
+.jw strong{font-size:17px;font-variant-numeric:tabular-nums;font-weight:600}
+.eq{margin:10px 0 0;font-size:14px;color:var(--mute)}
+.eq strong{color:var(--ink);font-variant-numeric:tabular-nums}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 8px;padding:5px 0;font-size:14px}
+.row .bar{grid-column:1/-1;grid-row:2}
+.row .nm{white-space:nowrap}
+.row .val{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar{height:6px;border-radius:3px;background:rgba(255,255,255,.07);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:3px}
+.grp{font-size:13px;color:var(--mute);margin:8px 0 2px}
+.fig{position:relative;height:120px;margin-bottom:6px}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.leg{display:flex;gap:14px;font-size:13px;color:var(--mute);margin:0 0 10px;flex-wrap:wrap}
+.leg i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:3px;margin-right:6px}
+.rt{display:grid;grid-template-columns:1fr auto;gap:4px 10px;font-size:14px}
+.rt span:nth-child(even){text-align:right;font-variant-numeric:tabular-nums}
+.rt .tot{border-top:1px solid var(--line);padding-top:6px;margin-top:2px}
+.note{font-size:13px;color:var(--mute);margin:10px 0 0}
+.warn{background:rgba(255,159,10,.12);border:1px solid rgba(255,159,10,.4);color:#ffd28a;border-radius:12px;padding:10px 12px;font-size:13px}
+.full{width:100%;min-height:44px}
+.fab,.sheet-x,.short,.rotate{display:none}
+.compact .lab small,.compact .lab .long{display:none}.compact .lab .short{display:inline}.compact .lab{font-size:14px}.compact .lab.sector{font-size:13px}
+.fallback{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--mute)}
+@media (max-width:760px),(max-height:500px){
+ .app{grid-template-columns:1fr}
+ .title{left:16px;top:14px}.title h1{font-size:19px}.title p{font-size:13px;margin-top:2px}
+ .panel{position:fixed;left:0;right:0;bottom:0;max-height:78%;border-left:0;border-top:1px solid var(--line);border-radius:22px 22px 0 0;transform:translateY(105%);transition:transform .35s cubic-bezier(.2,.8,.2,1);z-index:5;backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);background:rgba(14,16,21,.94)}
+ .panel.open{transform:none}
+ .fab{display:block;position:absolute;right:14px;top:14px;z-index:4}
+ .sheet-x{display:block}
+ .hint{font-size:13px;bottom:10px;padding:6px 12px}.hint .long{display:none}.hint .short{display:inline}
+ .ctrl{left:12px;right:12px;width:auto;bottom:12px}
+}
+@media (max-height:500px){.title p{display:none}}
+@media (max-width:760px) and (orientation:portrait){.rotate{display:block;position:absolute;left:0;right:0;bottom:84px;text-align:center;font-size:13px;color:var(--mute);pointer-events:none;margin:0}}
+@media (prefers-reduced-motion:reduce){.panel{transition:none}}
+</style>
+</head>
+<body>
+<div class="app">
+ <main class="stage" id="stage">
+  <canvas id="gl" aria-label="3D structural model of the circular flow of income"></canvas>
+  <svg id="leaders" aria-hidden="true"></svg>
+  <div class="labels" id="labels"></div>
+  <div class="title"><h1>The Circular Flow of Income</h1><p id="subtitle">A five-sector open economy</p></div>
+  <p class="rotate">Turn your phone sideways for a larger model.</p>
+  <button class="pill fab" id="fab" aria-controls="panel" aria-expanded="false">Readings</button>
+  <div class="hint" id="hint"><span class="long">Tap a glowing valve to pour water in or drain it out. Drag to look around.</span><span class="short">Tap a glowing valve to change a flow.</span></div>
+  <div class="ctrl" id="ctrl" hidden role="dialog" aria-labelledby="cName">
+   <div class="ctrl-h"><span class="dot" id="cDot"></span><b id="cName"></b><span class="kind" id="cKind"></span><span class="sp"></span><button class="pill" id="cClose">Done</button></div>
+   <div class="ctrl-r"><button class="step" id="cMinus" aria-label="Close valve a little">&minus;</button><input type="range" id="cRange" min="0" max="200" step="1" aria-label="Valve opening, per cent of actual"><button class="step" id="cPlus" aria-label="Open valve a little">+</button></div>
+   <div class="ctrl-v"><span id="cVal"></span><span id="cPct"></span><button class="pill" id="cReset">Reset Valve</button></div>
+  </div>
+ </main>
+ <aside class="panel" id="panel" aria-label="Readings">
+  <button class="pill sheet-x" id="sheetX">Close Readings</button>
+  <div class="card sel-wrap">
+   <label for="country">Economy</label>
+   <select id="country"></select>
+   <p class="src" id="src"></p>
+  </div>
+  <div id="flag"></div>
+  <div class="card">
+   <h2>Status</h2>
+   <p class="eqn" id="eqn"></p>
+   <p class="st-sub" id="stSub"></p>
+   <div class="jw"><div><span>Injections (J) = I + G + X</span><strong id="jv"></strong></div><div><span>Withdrawals (W) = S + T + M</span><strong id="wv"></strong></div></div>
+   <p class="eq" id="eq"></p>
+  </div>
+  <div class="card">
+   <h2>Flow Rates, US$ per Year</h2>
+   <div id="rates"></div>
+   <p class="note" id="netnote"></p>
+  </div>
+  <div class="card">
+   <h2>National Income Over Time</h2>
+   <div class="leg"><span><i style="background:var(--cyan)"></i>Y</span><span><i style="background:rgba(255,255,255,.55)"></i>Equilibrium Y</span></div>
+   <div class="fig"><canvas id="chY"></canvas></div>
+   <h2>Injections and Withdrawals</h2>
+   <div class="leg"><span><i style="background:var(--green)"></i>J</span><span><i style="background:var(--orange)"></i>W</span></div>
+   <div class="fig"><canvas id="chJW"></canvas></div>
+  </div>
+  <div class="card">
+   <h2>Marginal Propensities (Out of Income)</h2>
+   <div class="rt" id="ratios"></div>
+  </div>
+  <button class="pill primary full" id="reset">Reset Economy</button>
+  <p class="note" id="dnote"></p>
+ </aside>
+</div>
+<script>
+{
+/* ================= DATA ================= */
+const SOURCE_NOTE = 'World Bank WDI (GDP, C, G, X, M; 2024, current US$) and IMF Fiscal Monitor, October 2026 (general government net lending, 2024).';
+// US$ billion, 2024. bal = general government overall balance, share of GDP. I = Y - C - G - X + M.
+const RAW = [
+ {"code":"SGP","name":"Singapore","year":2024,"Y":572.877,"C":175.783,"I":133.195,"G":57.592,"X":1000.564,"M":794.257,"bal":0.03782},
+ {"code":"USA","name":"United States","year":2024,"Y":29298.013,"C":19896.009,"I":6308.624,"G":3991.84,"X":3215.368,"M":4113.828,"bal":-0.07816},
+ {"code":"CHN","name":"China","year":2024,"Y":18729.668,"C":7486.334,"I":7565.186,"G":3129.445,"X":3828.874,"M":3280.17,"bal":-0.07244},
+ {"code":"JPN","name":"Japan","year":2024,"Y":4190.008,"C":2223.619,"I":1159.76,"G":844.052,"X":920.96,"M":958.382,"bal":-0.01657},
+ {"code":"DEU","name":"Germany","year":2024,"Y":4685.593,"C":2471.033,"I":1007.376,"G":1030.19,"X":1941.431,"M":1764.438,"bal":-0.02716},
+ {"code":"GBR","name":"United Kingdom","year":2024,"Y":3695.54,"C":2245.56,"I":704.336,"G":772.501,"X":1147.692,"M":1174.55,"bal":-0.06004},
+ {"code":"FRA","name":"France","year":2024,"Y":3160.443,"C":1726.713,"I":679.935,"G":764.183,"X":1071.066,"M":1081.454,"bal":-0.05758},
+ {"code":"AUS","name":"Australia","year":2024,"Y":1757.022,"C":903.688,"I":427.371,"G":389.107,"X":432.606,"M":395.749,"bal":-0.021},
+ {"code":"IND","name":"India","year":2024,"Y":3760.813,"C":2124.798,"I":1301.83,"G":401.456,"X":829.785,"M":897.056,"bal":-0.07875},
+ {"code":"IDN","name":"Indonesia","year":2024,"Y":1396.302,"C":773.583,"I":489.316,"G":108.138,"X":311.51,"M":286.246,"bal":-0.02283},
+ {"code":"VNM","name":"Vietnam","year":2024,"Y":476.325,"C":255.106,"I":148.39,"G":42.118,"X":429.484,"M":398.774,"bal":-0.00949}
+];
+
+/* ================= MODEL ================= */
+// Textbook form: C_d = MPC*Y, S = MPS*Y, T = MPT*Y, M = MPM*Y, MPC+MPS+MPT+MPM = 1.
+// Injections enter net of their import content (mu = share of all spending that is imported).
+function calib(r){
+ const T=r.G+r.bal*r.Y, S=r.Y-T-r.C, mu=r.M/(r.C+r.I+r.G+r.X);
+ return {...r,T,S,mu,mps:S/r.Y,mpt:T/r.Y,mpm:mu*r.C/r.Y,Id:(1-mu)*r.I,Gd:(1-mu)*r.G,Xd:(1-mu)*r.X};
+}
+const ECON=RAW.map(calib);
+const VALVES=[
+ {id:'S',name:'Saving',kind:'w',param:'mps'},
+ {id:'T',name:'Taxes',kind:'w',param:'mpt'},
+ {id:'M',name:'Imports',kind:'w',param:'mpm'},
+ {id:'I',name:'Investment',kind:'j',param:'Id'},
+ {id:'G',name:'Government Spending',kind:'j',param:'Gd'},
+ {id:'X',name:'Exports',kind:'j',param:'Xd'}
+];
+const CLEAR=[.16,.64,.7],ORA=[1,.58,.14],GRN=[.22,.84,.3];
+const mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
+const WCOL={main:CLEAR,w:mix(CLEAR,ORA,.66),j:mix(CLEAR,[.24,.76,.36],.66)};
+const CSS={main:'#2fb3bd',w:'#ff9f0a',j:'#30d158'};
+let base,st,open={},simYear=0,hist=[],touched=false;
+function setCountry(i){base=ECON[i];st={Y:base.Y,Id:base.Id,Gd:base.Gd,Xd:base.Xd,mps:base.mps,mpt:base.mpt,mpm:base.mpm};VALVES.forEach(v=>open[v.id]=.5);simYear=0;hist=[]}
+function applyValve(v){
+ let val=base[v.param]*2*open[v.id];
+ if(v.kind==='w'){const others=st.mps+st.mpt+st.mpm-st[v.param];val=Math.min(val,.98-others);open[v.id]=val/(2*base[v.param])}
+ st[v.param]=val;
+}
+function flows(){
+ const mpc=1-st.mps-st.mpt-st.mpm,Y=st.Y,C=mpc*Y,S=st.mps*Y,T=st.mpt*Y,M=st.mpm*Y,J=st.Id+st.Gd+st.Xd;
+ return {Y,C,S,T,M,I:st.Id,G:st.Gd,X:st.Xd,J,W:S+T+M,AE:C+J,mpc};
+}
+function ratios(){const mpc=1-st.mps-st.mpt-st.mpm,mpw=st.mps+st.mpt+st.mpm;return {mpc,mps:st.mps,mpt:st.mpt,mpm:st.mpm,mpw,k:1/mpw,Yeq:(st.Id+st.Gd+st.Xd)/mpw}}
+function step(dt){const f=flows();st.Y+=(f.AE-st.Y)*Math.min(1,dt*1.2);simYear+=dt}
+
+/* ================= FORMAT ================= */
+const fmt=v=>{const a=Math.abs(v),sg=v<0?'−':'';if(a>=1000)return sg+'$'+(a/1000).toFixed(a>=10000?1:2)+' tn';if(a>=100)return sg+'$'+a.toFixed(0)+' bn';return sg+'$'+a.toFixed(1)+' bn'};
+const pct=v=>(v*100).toFixed(1)+'%';
+
+/* ================= GL ================= */
+const cv=document.getElementById('gl'),stage=document.getElementById('stage');
+const gl=cv.getContext('webgl2',{antialias:true,alpha:true,premultipliedAlpha:true});
+if(!gl)stage.insertAdjacentHTML('beforeend','<div class="fallback">This model needs WebGL 2, which this browser does not support. Try a recent version of Chrome, Safari, Edge or Firefox.</div>');
+const VS=`#version 300 es
+layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in vec2 aU;layout(location=3) in vec3 aT;
+uniform mat4 uP,uV,uM;uniform float uMode,uR,uFill,uLevel,uT,uSpeed,uReach,uDrop,uHFOn;uniform vec3 uStart,uDir;uniform vec4 uHFRect;uniform sampler2D uHF;
+out vec3 vP,vN;out vec2 vU;out float vSurf;
+void main(){vec3 p=aP,n=aN;vec2 uv=aU;vSurf=0.;
+ if(uMode==1.){vec3 c=aP-aN*uR;float Ri=uR*.95;vec3 up=vec3(0,1,0);
+  float hz=smoothstep(.35,.85,1.-abs(aT.y));
+  vec3 pv=c+aN*Ri*(.6+.38*sqrt(uFill));
+  float fh=.4+.55*uFill;float h=c.y-Ri+2.*Ri*fh+.05*Ri*sin(aU.x*4.-uT*uSpeed*5.)+.03*Ri*sin(aU.x*11.+uT*1.3);
+  vec3 ph=c+aN*Ri;vec3 nh=aN;float sf=0.;
+  if(ph.y>h){vec3 L=cross(aT,up);L=length(L)>1e-4?normalize(L):vec3(0,0,1);float dy=h-c.y;float w=sqrt(max(Ri*Ri-dy*dy,0.));float s=clamp(dot(ph-c,L),-w,w);ph=c+L*s;ph.y=h;nh=up;sf=1.;}
+  p=mix(pv,ph,hz);n=normalize(mix(aN,nh,hz)+vec3(1e-5));vSurf=sf*hz;}
+ else if(uMode==2.){if(p.y>uLevel){vec2 q=(p.xz-uHFRect.xy)/(2.*uHFRect.zw)+.5;float hh=uHFOn>.5?texture(uHF,q).r:0.;p.y=uLevel+hh;n=vec3(0,1,0);vSurf=1.;}}
+ else if(uMode==3.){float t=clamp(-aP.y,0.,1.);float r=uR*(1.-.4*t);vec3 c=uStart+uDir*uReach*sqrt(t)-vec3(0,uDrop*t,0);vec3 rn=vec3(aN.x,0.,aN.z);rn=length(rn)>1e-4?normalize(rn):vec3(1,0,0);p=c+rn*r*(1.+.08*sin(t*30.-uT*9.+aU.y*12.));n=rn;uv=vec2(t*uDrop*1.5,aU.y);}
+ vec4 w=uM*vec4(p,1.);vP=w.xyz;vN=mat3(uM)*n;vU=uv;gl_Position=uP*uV*w;}`;
+const HEAD=`#version 300 es
+precision highp float;in vec3 vP,vN;in vec2 vU;in float vSurf;out vec4 o;uniform vec3 uCam,uCol;uniform float uT,uSpeed,uFill,uGlow,uLevel;
+float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float vnoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+vec3 env(vec3 d){float y=d.y;vec3 c=mix(vec3(.1,.105,.12),vec3(.34,.36,.4),smoothstep(-.3,.7,y));
+ c+=vec3(1.)*1.6*smoothstep(.80,.985,dot(d,normalize(vec3(-.45,.75,.5))));
+ c+=vec3(.85,.9,1.)*1.0*smoothstep(.88,.99,dot(d,normalize(vec3(.65,.3,.7))));
+ c+=vec3(.35,.42,.5)*.45*exp(-abs(y-.02)*16.);return c;}
+`;
+const FS_GLASS=HEAD+`void main(){vec3 n=normalize(vN);if(!gl_FrontFacing)n=-n;vec3 v=normalize(uCam-vP);float nv=clamp(dot(n,v),0.,1.);
+ float f=.04+.96*pow(1.-nv,5.);vec3 r=env(reflect(-v,n));float e=pow(1.-nv,2.2);
+ float rim=pow(1.-nv,4.)*uGlow;float sp=pow(max(dot(reflect(-v,n),normalize(vec3(-.45,.75,.5))),0.),180.)+.6*pow(max(dot(reflect(-v,n),normalize(vec3(.65,.3,.7))),0.),260.);vec3 c=r*f*(.25+.5*uGlow)+vec3(.95,.97,1.)*rim*.32+vec3(.8,.85,.9)*.045*uGlow+vec3(1.)*sp*.9;float a=clamp(.012+.05*uGlow+f*(.1+.22*uGlow)+rim*.3+sp*.6,0.,.75);o=vec4(c,a);}`;
+const FS_METAL=HEAD+`void main(){vec3 n=normalize(vN);if(!gl_FrontFacing)n=-n;vec3 v=normalize(uCam-vP);float nv=clamp(dot(n,v),0.,1.);
+ vec3 L=normalize(vec3(-.4,.8,.6));float d=max(dot(n,L),0.);vec3 h=normalize(L+v);float sp=pow(max(dot(n,h),0.),60.);
+ vec3 b=mix(vec3(.13,.135,.15),uCol,.7*step(.001,length(uCol)));
+ vec3 c=b*(.3+.7*d)+env(reflect(-v,n))*(.2+.5*pow(1.-nv,3.))+sp*.7+uCol*uGlow*.7;o=vec4(c,1.);}`;
+const FS_WATER=HEAD+`void main(){if(uFill<.02)discard;vec3 n=normalize(vN);vec3 v=normalize(uCam-vP);float nv=abs(dot(n,v));
+ vec2 q=vec2(vU.x-uT*uSpeed,vU.y*3.);float nz=vnoise(q*vec2(3.,2.))*.6+vnoise(q*vec2(8.,5.)+3.)*.4;
+ vec3 c=uCol*mix(.42,1.05,pow(nv,.7))*(.9+.2*nz);float a;
+ if(vSurf>.5){vec2 k=q*vec2(5.,4.);float h1=vnoise(k),h2=vnoise(k+vec2(.15,0.)),h3=vnoise(k+vec2(0.,.15));
+  n=normalize(vec3(0.,1.,0.)+vec3(h1-h2,0.,h1-h3)*1.6);float fr=.05+.6*pow(1.-max(dot(n,v),0.),5.);float gl=pow(max(dot(reflect(-v,n),normalize(vec3(-.45,.75,.5))),0.),60.);c=mix(uCol*(.85+.25*nz),env(reflect(-v,n)),fr)+vec3(1.)*(gl*.9+pow(nz,8.)*.25);a=.94;}
+ else{float fr=pow(1.-nv,3.);c=mix(c,env(reflect(-v,n)),fr*.25);a=mix(.86,.95,fr);}
+ o=vec4(c*a,a);}`;
+const FS_TANK=HEAD+`uniform sampler2D uHF;uniform vec4 uHFRect;uniform float uHFOn,uDyeK,uSlope;uniform vec3 uCol2;
+void main(){vec3 n=normalize(vN);vec3 v=normalize(uCam-vP);float nv=abs(dot(n,v));
+ vec2 q=(vP.xz-uHFRect.xy)/(2.*uHFRect.zw)+.5;vec4 hf=uHFOn>.5?texture(uHF,q):vec4(0.);
+ vec3 col=mix(uCol,uCol2,clamp(hf.g*uDyeK,0.,1.));
+ float depth=clamp((uLevel-vP.y)/2.2,0.,1.);vec3 c=mix(col*1.12,col*.32,depth)*(.7+.3*nv);
+ float ca=pow(.5+.5*sin(vP.y*4.+uT*.5+sin(vP.x*2.7+vP.z*3.1-uT*.4)*1.4)*sin(vP.x*3.3-vP.z*2.1+uT*.3),10.);c+=vec3(1.)*ca*.16*(1.-depth);
+ c+=col*.35*smoothstep(.05,0.,uLevel-vP.y);float a=.88;
+ if(vSurf>.5&&n.y>.5){float e=1./48.;float sx=(texture(uHF,q+vec2(e,0.)).r-texture(uHF,q-vec2(e,0.)).r)*uSlope,sz=(texture(uHF,q+vec2(0.,e)).r-texture(uHF,q-vec2(0.,e)).r)*uSlope;
+  n=normalize(vec3(-sx,1.,-sz)*uHFOn+vec3(0.,1.-uHFOn,0.));vec3 r=env(reflect(-v,n));float fr=.08+.8*pow(1.-max(dot(n,v),0.),4.);float gl=pow(max(dot(reflect(-v,n),normalize(vec3(-.45,.75,.5))),0.),80.);c=mix(col*.9,r,fr)+vec3(1.)*gl*.8;
+  float foam=clamp(hf.b,0.,1.);float fn=vnoise(vP.xz*18.+uT*.3)*.6+vnoise(vP.xz*41.-uT*.2)*.4;c=mix(c,vec3(.93,.96,.97),foam*smoothstep(.25,.75,fn+foam*.3));a=.88;}
+ o=vec4(c*a,a);}`;
+const PVS=`#version 300 es
+layout(location=0) in vec3 aP;layout(location=1) in vec4 aI;layout(location=2) in vec3 aC;
+uniform mat4 uP,uV;uniform float uPx;out vec4 vI;out vec3 vC;
+void main(){vec4 c=uP*uV*vec4(aP,1.);gl_Position=c;gl_PointSize=max(2.5,uPx*aI.x/c.w);vI=aI;vC=aC;}`;
+const PFS=`#version 300 es
+precision highp float;in vec4 vI;in vec3 vC;out vec4 o;
+void main(){vec2 d=gl_PointCoord*2.-1.;float r=length(d);if(r>1.)discard;float a;vec3 c;
+ if(vI.y<.5){float ring=smoothstep(.55,.82,r)*(1.-smoothstep(.86,1.,r));float hl=exp(-pow(length(d-vec2(-.3,-.35))/.24,2.));a=(ring*.6+hl*.85)*vI.z;c=vec3(.95,.98,1.);}
+ else{a=(1.-smoothstep(.25,1.,r))*.8*vI.z;c=vC;}
+ o=vec4(c*a,a);}`;
+const FS_FLOOR=HEAD+`uniform vec4 uSh[12];void main(){float r=length(vP.xz);float fade=1.-smoothstep(5.,16.,r);
+ vec2 g=abs(fract(vP.xz*.8)-.5);float l=1.-smoothstep(0.,.02,min(g.x,g.y));float ag=.07*l*fade;
+ float sh=0.;for(int i=0;i<12;i++){vec4 s=uSh[i];if(s.w>0.)sh+=exp(-pow(length(vP.xz-s.xy)/s.z,2.))*s.w;}
+ float as=.5*clamp(sh,0.,1.)+.14*exp(-pow(r/10.,2.));o=vec4(vec3(.9)*ag,clamp(as+ag,0.,1.));}`;
+const FS_GLOWQ=HEAD+`void main(){vec2 q=vU*2.-1.;float r=length(q);float g=exp(-r*r*3.2)*(1.-smoothstep(.85,1.,r));o=vec4(uCol*g*uGlow,0.);}`;
+function shd(t,src){const s=gl.createShader(t);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s}
+function prog(fs,vs=VS){const p=gl.createProgram();gl.attachShader(p,shd(gl.VERTEX_SHADER,vs));gl.attachShader(p,shd(gl.FRAGMENT_SHADER,fs));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));const u={};const n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);for(let i=0;i<n;i++){const a=gl.getActiveUniform(p,i);u[a.name.replace('[0]','')]=gl.getUniformLocation(p,a.name)}return {p,u}}
+
+/* ================= MATHS ================= */
+const add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],mul=(a,s)=>[a[0]*s,a[1]*s,a[2]*s];
+const len=a=>Math.hypot(a[0],a[1],a[2]),norm=a=>{const l=len(a)||1;return mul(a,1/l)},cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+function persp(f,a,n,fa){const t=1/Math.tan(f/2);return new Float32Array([t/a,0,0,0,0,t,0,0,0,0,(fa+n)/(n-fa),-1,0,0,2*fa*n/(n-fa),0])}
+function lookAt(e,c,u){const z=norm(sub(e,c)),x=norm(cross(u,z)),y=cross(z,x);return new Float32Array([x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-(x[0]*e[0]+x[1]*e[1]+x[2]*e[2]),-(y[0]*e[0]+y[1]*e[1]+y[2]*e[2]),-(z[0]*e[0]+z[1]*e[1]+z[2]*e[2]),1])}
+function mmul(a,b){const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+r]*b[c*4+k];o[c*4+r]=s}return o}
+const ID=new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
+function trz(x,y,z,ang,sc=1){const c=Math.cos(ang)*sc,s=Math.sin(ang)*sc;return new Float32Array([c,s,0,0,-s,c,0,0,0,0,sc,0,x,y,z,1])}
+function xform(m,p){const x=p[0],y=p[1],z=p[2];return [m[0]*x+m[4]*y+m[8]*z+m[12],m[1]*x+m[5]*y+m[9]*z+m[13],m[2]*x+m[6]*y+m[10]*z+m[14],m[3]*x+m[7]*y+m[11]*z+m[15]]}
+
+/* ================= GEOMETRY ================= */
+function G(){return {p:[],n:[],u:[],i:[]}}
+function merge(list){const g=G();for(const s of list){const o=g.p.length/3;for(let k=0;k<s.p.length;k++)g.p.push(s.p[k]);for(let k=0;k<s.n.length;k++)g.n.push(s.n[k]);for(let k=0;k<s.u.length;k++)g.u.push(s.u[k]);for(const k of s.i)g.i.push(k+o)}return g}
+function grid(rows,cols,g,off=0){for(let i=0;i<rows-1;i++)for(let j=0;j<cols-1;j++){const a=off+i*cols+j,b=a+cols;g.i.push(a,b,a+1,b,b+1,a+1)}}
+function path(wp,rc=.45,step=.06){
+ const P=wp.map(p=>p.length===2?[p[0],p[1],0]:p),out=[],L=[],R=[];
+ for(let i=0;i<P.length-1;i++)L.push(len(sub(P[i+1],P[i])));
+ for(let i=1;i<P.length-1;i++)R[i]=Math.min(rc,L[i-1]/2,L[i]/2);
+ const push=q=>{if(!out.length||len(sub(q,out[out.length-1]))>1e-5)out.push(q)};
+ for(let i=0;i<P.length-1;i++){
+  const d=norm(sub(P[i+1],P[i])),s=i>0?add(P[i],mul(d,R[i])):P[i],e=i<P.length-2?sub(P[i+1],mul(d,R[i+1])):P[i+1];
+  const n=Math.max(1,Math.ceil(len(sub(e,s))/step));for(let k=0;k<=n;k++)push(add(s,mul(sub(e,s),k/n)));
+  if(i<P.length-2){const b=P[i+1],d2=norm(sub(P[i+2],b)),p2=add(b,mul(d2,R[i+1]));for(let k=1;k<=12;k++){const t=k/12,a1=(1-t)*(1-t),a2=2*(1-t)*t,a3=t*t;push([e[0]*a1+b[0]*a2+p2[0]*a3,e[1]*a1+b[1]*a2+p2[1]*a3,e[2]*a1+b[2]*a2+p2[2]*a3])}}
+ }
+ return out;
+}
+function tube(pts,R,seg=24){
+ const g=G();g.t=[];let L=0;const last=pts.length-1;
+ for(let i=0;i<pts.length;i++){
+  if(i>0)L+=len(sub(pts[i],pts[i-1]));
+  const T=norm(sub(pts[Math.min(i+1,last)],pts[Math.max(i-1,0)])),ref=Math.abs(T[2])<.9?[0,0,1]:[0,1,0],B=norm(cross(T,ref)),N=cross(B,T);
+  for(let j=0;j<=seg;j++){const a=j/seg*Math.PI*2,c=Math.cos(a),s=Math.sin(a),d=[N[0]*c+B[0]*s,N[1]*c+B[1]*s,N[2]*c+B[2]*s];g.p.push(...add(pts[i],mul(d,R)));g.n.push(...d);g.u.push(L,j/seg);g.t.push(...T)}
+ }
+ grid(pts.length,seg+1,g);return g;
+}
+function lathe(prof,cx,cy,cz,seg=64){
+ const g=G(),m=prof.length;
+ for(let i=0;i<m;i++){
+  const a=prof[Math.max(i-1,0)],b=prof[Math.min(i+1,m-1)];let nr=b[1]-a[1],ny=-(b[0]-a[0]);const l=Math.hypot(nr,ny)||1;nr/=l;ny/=l;
+  for(let j=0;j<=seg;j++){const t=j/seg*Math.PI*2,c=Math.cos(t),s=Math.sin(t);g.p.push(cx+prof[i][0]*c,cy+prof[i][1],cz+prof[i][0]*s);g.n.push(nr*c,ny,nr*s);g.u.push(j/seg,i/(m-1))}
+ }
+ grid(m,seg+1,g);return g;
+}
+function ring(R,r,c,A,sa=48,sb=14){
+ const g=G(),ref=Math.abs(A[1])<.9?[0,1,0]:[1,0,0],U=norm(cross(A,ref)),W=cross(A,U);
+ for(let i=0;i<=sa;i++){const a=i/sa*Math.PI*2,dA=add(mul(U,Math.cos(a)),mul(W,Math.sin(a))),cc=add(c,mul(dA,R));
+  for(let j=0;j<=sb;j++){const b=j/sb*Math.PI*2,d=add(mul(dA,Math.cos(b)),mul(A,Math.sin(b)));g.p.push(...add(cc,mul(d,r)));g.n.push(...d);g.u.push(i/sa,j/sb)}}
+ grid(sa+1,sb+1,g);return g;
+}
+function face(g,o,U,V,N,nu,nv){const off=g.p.length/3;for(let i=0;i<=nu;i++)for(let j=0;j<=nv;j++){g.p.push(...add(o,add(mul(U,i/nu),mul(V,j/nv))));g.n.push(...N);g.u.push(i/nu,j/nv)}grid(nu+1,nv+1,g,off)}
+function box(c,w,h,d,div=1){const g=G(),x=w/2,y=h/2,z=d/2;
+ face(g,[c[0]+x,c[1]-y,c[2]-z],[0,0,d],[0,h,0],[1,0,0],div,div);face(g,[c[0]-x,c[1]-y,c[2]-z],[0,0,d],[0,h,0],[-1,0,0],div,div);
+ face(g,[c[0]-x,c[1]+y,c[2]-z],[w,0,0],[0,0,d],[0,1,0],div*2,div*2);face(g,[c[0]-x,c[1]-y,c[2]-z],[w,0,0],[0,0,d],[0,-1,0],div,div);
+ face(g,[c[0]-x,c[1]-y,c[2]+z],[w,0,0],[0,h,0],[0,0,1],div,div);face(g,[c[0]-x,c[1]-y,c[2]-z],[w,0,0],[0,h,0],[0,0,-1],div,div);return g}
+function extrude(poly,ox,oy,z0,z1){const g=G(),n=poly.length;
+ for(let i=0;i<n;i++){const a=poly[i],b=poly[(i+1)%n];const N=norm([b[1]-a[1],-(b[0]-a[0]),0]);face(g,[ox+a[0],oy+a[1],z0],[b[0]-a[0],b[1]-a[1],0],[0,0,z1-z0],N,1,1)}
+ for(const [z,s] of [[z0,-1],[z1,1]]){const off=g.p.length/3;let cx=0,cy=0;poly.forEach(p=>{cx+=p[0]/n;cy+=p[1]/n});g.p.push(ox+cx,oy+cy,z);g.n.push(0,0,s);g.u.push(.5,.5);poly.forEach(p=>{g.p.push(ox+p[0],oy+p[1],z);g.n.push(0,0,s);g.u.push(0,0)});for(let i=0;i<n;i++)g.i.push(off,off+1+i,off+1+(i+1)%n)}
+ return g}
+function edges(segs,r=.03){return merge(segs.map(([a,b])=>tube([a,b],r,8)))}
+function rounded(r,h,rc,steps=6){const p=[[0,-h/2]];for(let k=0;k<=steps;k++){const a=-Math.PI/2+k/steps*Math.PI/2;p.push([r-rc+rc*Math.cos(a),-h/2+rc+rc*Math.sin(a)])}for(let k=0;k<=steps;k++){const a=k/steps*Math.PI/2;p.push([r-rc+rc*Math.cos(a),h/2-rc+rc*Math.sin(a)])}p.push([0,h/2]);return p}
+function disc(r,y0,y1){return [[0,y0],[r*.98,y0],[r,y0+.02],[r,y1-.02],[r*.98,y1],[0,y1]]}
+function domeProf(r,y0,yw){const p=[[0,y0],[r-.08,y0],[r,y0+.08],[r,yw]];for(let k=1;k<=14;k++){const a=k/14*Math.PI/2;p.push([r*Math.cos(a),yw+r*Math.sin(a)])}return p}
+function sphereProf(r){const p=[];for(let k=0;k<=28;k++){const a=-Math.PI/2+k/28*Math.PI;p.push([r*Math.cos(a),r*Math.sin(a)])}return p}
+
+/* ================= SCENE LAYOUT ================= */
+const HX=-4.2,FX=4.2,FLOOR=-4.6,TOPC=2.7,BOTY=-3.1;
+const LX=[-6.5,-7.6,-8.7],RX=[6.5,7.6,8.7],TOPR=[4.0,5.5,7.55];
+const TANKS=[
+ {id:'H',kind:'house',x:HX,y:0,col:'main'},
+ {id:'F',kind:'factory',x:FX,y:0,col:'main'},
+ {id:'FIN',kind:'vault',x:0,y:TOPR[0],col:'w'},
+ {id:'GOV',kind:'dome',x:0,y:TOPR[1],col:'w'},
+ {id:'FOR',kind:'globe',x:0,y:TOPR[2],col:'w'}
+];
+const PIPES=[
+ {id:'C',grp:'main',R:.4,wp:[[HX+.75,.75],[HX+.75,TOPC],[FX-.75,TOPC],[FX-.75,.45]]},
+ {id:'Y',grp:'main',R:.46,wp:[[FX,-1.8],[FX,BOTY],[HX,BOTY],[HX,-1.8]]},
+ {id:'S',grp:'w',R:.27,wp:[[-5.45,.1],[LX[0],.1],[LX[0],TOPR[0]],[-.58,TOPR[0]]]},
+ {id:'T',grp:'w',R:.24,wp:[[-5.45,-.5],[LX[1],-.5],[LX[1],TOPR[1]],[-.62,TOPR[1]]]},
+ {id:'M',grp:'w',R:.3,wp:[[-5.45,-1.1],[LX[2],-1.1],[LX[2],TOPR[2]],[-.78,TOPR[2]]]},
+ {id:'I',grp:'j',R:.27,wp:[[.58,TOPR[0]],[RX[0],TOPR[0]],[RX[0],0],[5.45,0]]},
+ {id:'G',grp:'j',R:.24,wp:[[.62,TOPR[1]],[RX[1],TOPR[1]],[RX[1],-.6],[5.45,-.6]]},
+ {id:'X',grp:'j',R:.3,wp:[[.78,TOPR[2]],[RX[2],TOPR[2]],[RX[2],-1.2],[5.45,-1.2]]}
+];
+const VALVES_POS={S:[LX[0],2.5],T:[LX[1],1.75],M:[LX[2],1.0],I:[RX[0],2.5],G:[RX[1],1.75],X:[RX[2],1.0]};
+let P={},meshes={},valveMeshes={},glowQuad=null;
+function mk(g){const vao=gl.createVertexArray();gl.bindVertexArray(vao);[[g.p,3],[g.n,3],[g.u,2]].concat(g.t&&g.t.length?[[g.t,3]]:[]).forEach(([a,s],i)=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.STATIC_DRAW);gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,s,gl.FLOAT,false,0,0)});const ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint32Array(g.i),gl.STATIC_DRAW);gl.bindVertexArray(null);return {vao,n:g.i.length}}
+function build(){
+ P={glass:prog(FS_GLASS),metal:prog(FS_METAL),water:prog(FS_WATER),tank:prog(FS_TANK),floor:prog(FS_FLOOR),glow:prog(FS_GLOWQ),part:prog(PFS,PVS)};
+ const glass=[],metal=[];
+ const leg=(x,y,z,r=.05)=>{metal.push(tube([[x,y,z],[x,FLOOR,z]],r,12),lathe(disc(r*3.4,FLOOR,FLOOR+.05),x,0,z,32))};
+ // pipes, flanges of varied size
+ const glassP=[];for(const p of PIPES){const pts=path(p.wp,p.R*2.1);p.pts=pts;glassP.push(tube(pts,p.R));p.mesh=mk(tube(pts,p.R,20));prepPipe(p);
+  const fl=(q,d,k)=>metal.push(ring(p.R+.04+.02*k,.045+.015*k,q,d,40,10));
+  fl([p.wp[0][0],p.wp[0][1],0],norm(sub([...p.wp[1],0],[...p.wp[0],0])),1);
+  const e=p.wp[p.wp.length-1],e0=p.wp[p.wp.length-2];fl([e[0],e[1],0],norm(sub([...e,0],[...e0,0])),1);
+  // mid flanges along long straight runs
+  for(let s=0;s<p.wp.length-1;s++){const a=p.wp[s],b=p.wp[s+1],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L>3){const n=Math.floor(L/2.6);for(let k=1;k<=n;k++){const t=k/(n+1);fl([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,0],norm([b[0]-a[0],b[1]-a[1],0]),(k+s+p.id.charCodeAt(0))%3)}}}
+ }
+ // ring legs at bottom elbows
+ LX.concat(RX).forEach((x,i)=>leg(x,[.1,-.5,-1.1,0,-.6,-1.2][i]-.3,-.0));
+ leg(0,BOTY-.45,0,.07);
+ // house: glass greenhouse with gable roof
+ {const w=1.3,y0=-1.7,yw=.5,yr=1.6,z=.9;const poly=[[-w,y0],[w,y0],[w,yw],[0,yr],[-w,yw]];glass.push(extrude(poly,HX,0,-z,z));
+  const S=[];const c=(x,y,zz)=>[HX+x,y,zz];
+  for(const zz of [-z,z]){S.push([c(-w,y0,zz),c(-w,yw,zz)],[c(w,y0,zz),c(w,yw,zz)],[c(-w,yw,zz),c(0,yr,zz)],[c(0,yr,zz),c(w,yw,zz)],[c(-w,y0,zz),c(w,y0,zz)],[c(-w,yw,zz),c(w,yw,zz)]);
+   for(const xm of [-.65,0,.65])S.push([c(xm,y0,zz),c(xm,yw+(1-Math.abs(xm)/w)*(yr-yw),zz)]);S.push([c(-w,-.6,zz),c(w,-.6,zz)])}
+  S.push([c(-w,y0,-z),c(-w,y0,z)],[c(w,y0,-z),c(w,y0,z)],[c(-w,yw,-z),c(-w,yw,z)],[c(w,yw,-z),c(w,yw,z)],[c(0,yr,-z),c(0,yr,z)]);
+  for(const zm of [-.3,.3])S.push([c(-w,yw,zm),c(0,yr,zm)],[c(0,yr,zm),c(w,yw,zm)]);
+  metal.push(edges(S,.032),box([HX,y0-.1,0],2*w+.3,.2,2*z+.3));
+  [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a,b])=>leg(HX+a*(w-.05),y0-.2,b*(z-.05),.06));
+  TANKS[0].water=mk(box([HX,(y0+.08+yw-.1)/2,0],2*w-.12,yw-.1-(y0+.08),2*z-.12,6));TANKS[0].wy=[y0+.08,yw-.1];}
+ // factory: glass hall with sawtooth roof
+ {const w=1.3,y0=-1.7,yw=.3,z=.9;glass.push(box([FX,(y0+yw)/2,0],2*w,yw-y0,2*z));const S=[];const c=(x,y,zz)=>[FX+x,y,zz];
+  for(let k=0;k<3;k++){const x0=-w+k*2*w/3,x1=x0+2*w/3;glass.push(extrude([[x0,yw],[x1,yw],[x1,yw+.68]],FX,0,-z,z));
+   for(const zz of [-z,z])S.push([c(x0,yw,zz),c(x1,yw+.68,zz)],[c(x1,yw,zz),c(x1,yw+.68,zz)]);S.push([c(x1,yw+.68,-z),c(x1,yw+.68,z)])}
+  for(const zz of [-z,z]){S.push([c(-w,y0,zz),c(-w,yw,zz)],[c(w,y0,zz),c(w,yw,zz)],[c(-w,y0,zz),c(w,y0,zz)],[c(-w,yw,zz),c(w,yw,zz)]);for(const xm of [-.43,.43])S.push([c(xm,y0,zz),c(xm,yw,zz)]);S.push([c(-w,-.7,zz),c(w,-.7,zz)])}
+  S.push([c(-w,y0,-z),c(-w,y0,z)],[c(w,y0,-z),c(w,y0,z)],[c(-w,yw,-z),c(-w,yw,z)],[c(w,yw,-z),c(w,yw,z)]);
+  metal.push(edges(S,.035),box([FX,y0-.1,0],2*w+.3,.2,2*z+.3));
+  [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a,b])=>leg(FX+a*(w-.05),y0-.2,b*(z-.05),.06));
+  TANKS[1].water=mk(box([FX,(y0+.08+yw-.08)/2,0],2*w-.12,yw-.08-(y0+.08),2*z-.12,6));TANKS[1].wy=[y0+.08,yw-.08];}
+ // financial sector: tall vault
+ {const t=TANKS[2],r=.6,h=1.45;glass.push(lathe(rounded(r,h,.16),0,t.y,0));
+  metal.push(lathe(disc(r+.08,t.y+h/2-.05,t.y+h/2+.14),0,0,0),lathe(disc(r+.08,t.y-h/2-.14,t.y-h/2+.05),0,0,0),ring(r+.02,.04,[0,t.y+.38,0],[0,1,0],64,10),ring(r+.02,.04,[0,t.y-.38,0],[0,1,0],64,10));
+  leg(-.25,t.y-h/2-.15,-.95,.045);leg(.25,t.y-h/2-.15,-.95,.045);metal.push(tube([[-.25,t.y-h/2,-.0],[-.25,t.y-h/2,-.95]],.04,10),tube([[.25,t.y-h/2,-.0],[.25,t.y-h/2,-.95]],.04,10));
+  t.water=mk(lathe(rounded(r*.9,h-.2,.12,5),0,t.y,0));t.wy=[t.y-(h-.2)/2,t.y+(h-.2)/2];}
+ // government: domed tank
+ {const t=TANKS[3],r=.66;glass.push(lathe(domeProf(r,-.5,.38),0,t.y,0));
+  metal.push(lathe(disc(r+.08,t.y-.62,t.y-.46),0,0,0),ring(r+.02,.045,[0,t.y+.38,0],[0,1,0],64,10),lathe([[0,1.04],[.05,1.04],[.05,1.2],[0,1.2]],0,t.y,0,16));
+  leg(-.28,t.y-.62,-1.05,.045);leg(.28,t.y-.62,-1.05,.045);metal.push(tube([[-.28,t.y-.55,0],[-.28,t.y-.55,-1.05]],.04,10),tube([[.28,t.y-.55,0],[.28,t.y-.55,-1.05]],.04,10));
+  t.water=mk(lathe(domeProf(r*.9,-.44,.38),0,t.y,0));t.wy=[t.y-.44,t.y+.38+r*.9];}
+ // foreign economies: glass globe with meridians
+ {const t=TANKS[4],r=.82;glass.push(lathe(sphereProf(r),0,t.y,0));
+  metal.push(ring(r+.02,.03,[0,t.y,0],[0,1,0],64,10),ring(r+.02,.025,[0,t.y,0],[1,0,0],64,8),ring(r+.02,.025,[0,t.y,0],[.7,0,.7],64,8),ring(r+.02,.025,[0,t.y,0],[-.7,0,.7],64,8),lathe(disc(.3,t.y-r-.12,t.y-r+.03),0,0,0));
+  leg(0,t.y-r-.1,-1.15,.05);metal.push(tube([[0,t.y-r-.05,0],[0,t.y-r-.05,-1.15]],.045,10));
+  t.water=mk(lathe(sphereProf(r*.93),0,t.y,0));t.wy=[t.y-r*.93,t.y+r*.93];}
+ // valves
+ for(const v of VALVES){const pp=PIPES.find(p=>p.id===v.id),[x,y]=VALVES_POS[v.id];v.c=[x,y,pp.R+.24];
+  const parts=[ring(.3,.045,[0,0,0],[0,0,1],48,12),ring(.07,.04,[0,0,0],[0,0,1],20,8)];
+  for(let k=0;k<4;k++){const a=k/4*Math.PI*2+.4;parts.push(tube([[Math.cos(a)*.07,Math.sin(a)*.07,0],[Math.cos(a)*.29,Math.sin(a)*.29,0]],.028,10))}
+  for(let k=0;k<8;k++){const a=k/8*Math.PI*2;parts.push(lathe([[0,-.0],[.045,0],[.045,.05],[0,.05]],Math.cos(a)*.3,0,Math.sin(a)*0,10))}
+  valveMeshes[v.id]={wheel:mk(merge(parts)),stem:mk(tube([[0,0,-.24],[0,0,0]],.05,12))};
+  metal.push(ring(pp.R+.07,.09,[x,y,0],[0,1,0],40,12),box([x,y,pp.R*.5],pp.R*2.4,.34,pp.R*1.3));
+ }
+ const gq=G();face(gq,[-.85,-.85,0],[1.7,0,0],[0,1.7,0],[0,0,1],1,1);glowQuad=mk(gq);
+ meshes.glass=mk(merge(glass));meshes.glassP=mk(merge(glassP));
+ initWater();meshes.metal=mk(merge(metal));
+ const fl=G();const N=40;for(let i=0;i<=N;i++)for(let j=0;j<=N;j++){fl.p.push(-90+180*i/N,FLOOR,-90+180*j/N);fl.n.push(0,1,0);fl.u.push(i/N,j/N)}grid(N+1,N+1,fl);meshes.floor=mk(fl);
+}
+const SHADOWS=new Float32Array([HX,0,2.2,.8, FX,0,2.2,.8, 0,-.95,.9,.45, 0,-1.05,.9,.4, 0,-1.15,1.,.4, LX[0],0,.4,.4, LX[1],0,.4,.4, LX[2],0,.4,.4, RX[0],0,.4,.4, RX[1],0,.4,.4, RX[2],0,.4,.4, 0,0,.5,.3]);
+
+/* ================= CAMERA ================= */
+let yaw=.08,pitch=.1,zoom=1,W=1,H=1,proj,view,cam;
+const TARGET=[.7,2.05,0];
+const dpr=()=>Math.min(window.devicePixelRatio||1,2);
+function camera(){const a=W/H,f=30*Math.PI/180,th=Math.tan(f/2);const dist=Math.max(7.1/th,(a<1?11.6:13.9)/(th*a))*1.02/zoom;
+ cam=[TARGET[0]+dist*Math.sin(yaw)*Math.cos(pitch),TARGET[1]+dist*Math.sin(pitch),TARGET[2]+dist*Math.cos(yaw)*Math.cos(pitch)];proj=persp(f,a,.1,300);view=lookAt(cam,TARGET,[0,1,0])}
+function toScreen(p){const c=xform(mmul(proj,view),p);if(c[3]<=0)return null;return [(c[0]/c[3]*.5+.5)*W/dpr(),(1-(c[1]/c[3]*.5+.5))*H/dpr()]}
+function resize(){const r=stage.getBoundingClientRect();W=Math.max(1,Math.round(r.width*dpr()));H=Math.max(1,Math.round(r.height*dpr()));cv.width=W;cv.height=H;svg.setAttribute('viewBox',`0 0 ${r.width} ${r.height}`)}
+
+/* ================= LABELS ================= */
+const labelsEl=document.getElementById('labels'),svg=document.getElementById('leaders');
+const LABELS=[
+ {cls:'sector',text:'Households',pos:[-7.3,-2.75,0],anchor:[HX-1.25,-1.3,.9]},
+ {cls:'sector',text:'Firms',pos:[7.3,-2.75,0],anchor:[FX+1.25,-1.3,.9]},
+ {cls:'sector',text:'Financial Sector',short:'Financial',pos:[-2.9,4.75,0],anchor:[-.6,TOPR[0]+.4,.3]},
+ {cls:'sector',text:'Government',short:'Govt',pos:[-2.9,6.5,0],anchor:[-.62,TOPR[1]+.5,.3]},
+ {cls:'sector',text:'Foreign Economies',short:'Foreign',pos:[-3.0,8.6,0],anchor:[-.55,TOPR[2]+.55,.35]},
+ {key:'C',grp:'main',name:'Consumption',pos:[0,1.5,0],anchor:[0,TOPC-.36,.2]},
+ {key:'Y',grp:'main',name:'Factor Incomes',pos:[0,-2.0,0],anchor:[0,BOTY+.4,.2]},
+ {key:'S',grp:'w',valve:'S',name:'Saving',side:-1,pos:[-9.3,4.7,0]},
+ {key:'T',grp:'w',valve:'T',name:'Taxes',side:-1,pos:[-9.3,2.7,0]},
+ {key:'M',grp:'w',valve:'M',name:'Imports',side:-1,pos:[-9.3,.7,0]},
+ {key:'I',grp:'j',valve:'I',name:'Investment',side:1,pos:[9.3,4.7,0]},
+ {key:'G',grp:'j',valve:'G',name:'Government Spending',side:1,pos:[9.3,2.7,0]},
+ {key:'X',grp:'j',valve:'X',name:'Exports',side:1,pos:[9.3,.7,0]}
+];
+for(const l of LABELS){
+ const e=document.createElement(l.valve?'button':'div');e.className='lab '+(l.cls||'flow')+(l.side<0?' l':l.side>0?'':' c');
+ const sp=(c,t)=>{const x=document.createElement('span');x.className=c;x.textContent=t;return x};
+ if(l.cls){if(l.short)e.append(sp('long',l.text),sp('short',l.short));else e.textContent=l.text}
+ else{const b=document.createElement('b'),tag=sp('tag',''),nm=document.createElement('span'),ar=sp('ar','');tag.style.background=CSS[l.grp];nm.className='nmx';nm.append(sp('long',l.name+' ('+l.key+')'),sp('short',l.key));
+  if(l.side<0)b.append(ar,nm,tag);else b.append(tag,nm,ar);const sm=document.createElement('small');e.append(b,sm);l.small=sm;l.ar=ar}
+ if(!l.valve)e.style.pointerEvents='none';
+ if(l.valve){e.type='button';e.setAttribute('aria-label','Open the '+l.name+' valve control');e.addEventListener('click',()=>{touched=true;select(l.valve)})}
+ labelsEl.append(e);l.el=e;l.w=0;l.h=0;
+ const ln=document.createElementNS('http://www.w3.org/2000/svg','line'),dt=document.createElementNS('http://www.w3.org/2000/svg','circle');dt.setAttribute('r','3');svg.append(ln,dt);l.ln=ln;l.dt=dt;
+}
+function measureLabels(){const c=stage.clientWidth<1000;stage.classList.toggle('compact',c);for(const l of LABELS){l.w=l.el.offsetWidth;l.h=l.el.offsetHeight}}
+function placeLabels(){for(const l of LABELS){const anc=l.valve?VALVES.find(v=>v.id===l.valve).c:l.anchor;const s=toScreen(l.pos),a=toScreen(anc);if(!s||!a){l.el.style.display='none';l.ln.style.display='none';continue}
+ l.el.style.display='';l.ln.style.display='';l.el.style.transform=`translate(${s[0]}px,${s[1]}px) translate(${l.side<0?'-100%':l.side>0?'0':'-50%'},-50%)`;
+ const cx=s[0]+(l.side<0?-l.w/2:l.side>0?l.w/2:0),cy=s[1],dx=a[0]-cx,dy=a[1]-cy,hw=l.w/2+6,hh=l.h/2+4;
+ const t=Math.min(dx?hw/Math.abs(dx):1e9,dy?hh/Math.abs(dy):1e9),x1=cx+dx*Math.min(t,1),y1=cy+dy*Math.min(t,1);
+ l.ln.setAttribute('x1',x1);l.ln.setAttribute('y1',y1);l.ln.setAttribute('x2',a[0]);l.ln.setAttribute('y2',a[1]);l.dt.setAttribute('cx',a[0]);l.dt.setAttribute('cy',a[1])}}
+
+/* ================= WATER: pipes, particles, jets, tank surfaces ================= */
+let jetMesh=null,dummyTex=null,partVAO=null,partBuf=null,partData=null,partCount=0;const kicks=[];
+const UP=[0,1,0];
+function prepPipe(p){
+ const pts=p.pts,cum=[0],T=[];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+len(sub(pts[i],pts[i-1])));
+ for(let i=0;i<pts.length;i++)T.push(norm(sub(pts[Math.min(i+1,pts.length-1)],pts[Math.max(i-1,0)])));
+ p.cum=cum;p.T=T;p.L=cum[cum.length-1];p.q=0;p.a=0;p.v=.15;
+ const n=p.grp==='main'?44:26;p.parts=[];
+ for(let k=0;k<n;k++)p.parts.push({s:Math.random()*p.L,u:Math.random(),w:Math.random()*2-1,bub:Math.random()<.4,sz:.045+Math.random()*.05,ph:Math.random()*6.283});
+}
+function samplePipe(p,s){let lo=0,hi=p.cum.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(p.cum[m]<=s)lo=m;else hi=m}
+ const t=(s-p.cum[lo])/Math.max(1e-6,p.cum[hi]-p.cum[lo]);return [add(p.pts[lo],mul(sub(p.pts[hi],p.pts[lo]),t)),p.T[lo]]}
+const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
+const PCOL={main:[.8,.88,.86],w:[.95,.62,.25],j:[.35,.8,.45]};
+// heightfield per tank: R height, G dye, B foam
+function makeHF(cx,cz,hx,hz,round){const N=48,M=N*N;const hf={cx,cz,hx,hz,round,N,h:new Float32Array(M),p:new Float32Array(M),d:new Float32Array(M),f:new Float32Array(M),t1:new Float32Array(M),t2:new Float32Array(M),mask:new Uint8Array(M),buf:new Float32Array(M*4)};
+ for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=(i+.5)/N*2-1,z=(j+.5)/N*2-1;hf.mask[j*N+i]=round?(x*x+z*z<=.98?1:0):1}
+ hf.tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,hf.tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA16F,N,N,0,gl.RGBA,gl.FLOAT,hf.buf);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+ return hf}
+function hfAdd(hf,arr,x,z,rad,amp){const N=hf.N,ci=((x-hf.cx)/(2*hf.hx)+.5)*N,cj=((z-hf.cz)/(2*hf.hz)+.5)*N,r=Math.max(1.2,rad/(2*hf.hx)*N),R=Math.ceil(r*2);let wsum=0;
+ for(let j=Math.max(0,Math.floor(cj-R));j<=Math.min(N-1,Math.ceil(cj+R));j++)for(let i=Math.max(0,Math.floor(ci-R));i<=Math.min(N-1,Math.ceil(ci+R));i++){const k=j*N+i;if(!hf.mask[k])continue;const d2=((i+.5-ci)**2+(j+.5-cj)**2)/(r*r);const w=Math.exp(-d2);if(w<.01)continue;arr[k]+=amp*w;wsum+=w}
+ return wsum}
+function hfStep(hf,dt,swirl){
+ const N=hf.N,h=hf.h,p=hf.p,m=hf.mask;
+ // wave equation (reflective walls)
+ for(let j=0;j<N;j++)for(let i=0;i<N;i++){const k=j*N+i;if(!m[k]){p[k]=0;continue}const c=h[k];
+  const l=i>0&&m[k-1]?h[k-1]:c,r=i<N-1&&m[k+1]?h[k+1]:c,u=j>0&&m[k-N]?h[k-N]:c,d=j<N-1&&m[k+N]?h[k+N]:c;
+  p[k]=(2*c-p[k]+.24*(l+r+u+d-4*c))*.986}
+ hf.h=p;hf.p=h;
+ // dye and foam: advect with a slow swirl, diffuse, decay
+ for(const [key,decay,diff] of [['d',hf.dk||0,.08],['f',.7,.05]]){const a=hf[key],o=hf.t1;
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const k=j*N+i;if(!m[k]){o[k]=0;continue}
+   const x=(i+.5)/N*2-1,z=(j+.5)/N*2-1,vx=-z*swirl,vz=x*swirl;let si=i-vx*dt*N/2,sj=j-vz*dt*N/2;si=Math.max(0,Math.min(N-1.001,si));sj=Math.max(0,Math.min(N-1.001,sj));
+   const i0=si|0,j0=sj|0,fx=si-i0,fz=sj-j0,k0=j0*N+i0;const v=a[k0]*(1-fx)*(1-fz)+a[k0+1]*fx*(1-fz)+a[k0+N]*(1-fx)*fz+a[k0+N+1]*fx*fz;
+   o[k]=v}
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const k=j*N+i;if(!m[k]){a[k]=0;continue}const c=o[k];
+   const l=i>0&&m[k-1]?o[k-1]:c,r=i<N-1&&m[k+1]?o[k+1]:c,u=j>0&&m[k-N]?o[k-N]:c,d=j<N-1&&m[k+N]?o[k+N]:c;
+   a[k]=Math.max(0,(c+diff*(l+r+u+d-4*c))*(1-decay*dt))}}
+}
+function hfUpload(hf){const N=hf.N,b=hf.buf;for(let k=0;k<N*N;k++){b[k*4]=hf.h[k];b[k*4+1]=hf.d[k];b[k*4+2]=hf.f[k];b[k*4+3]=1}
+ gl.bindTexture(gl.TEXTURE_2D,hf.tex);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,N,N,gl.RGBA,gl.FLOAT,b)}
+// inflows into tanks: jets when above the water, submerged inflow otherwise
+const JETS=[
+ {tank:'F',key:'C',grp:'main',start:[FX-.75,.42,0],dir:[0,0,0],pr:.4,maxReach:0},
+ {tank:'F',key:'I',grp:'j',start:[FX+1.22,0,0],dir:[-1,0,0],pr:.27,maxReach:1.6},
+ {tank:'F',key:'G',grp:'j',start:[FX+1.22,-.6,0],dir:[-1,0,0],pr:.24,maxReach:1.6},
+ {tank:'F',key:'X',grp:'j',start:[FX+1.22,-1.2,0],dir:[-1,0,0],pr:.3,maxReach:1.6},
+ {tank:'FIN',key:'S',grp:'w',start:[-.52,TOPR[0],0],dir:[1,0,0],pr:.27,maxReach:.75},
+ {tank:'GOV',key:'T',grp:'w',start:[-.57,TOPR[1],0],dir:[1,0,0],pr:.24,maxReach:.8},
+ {tank:'FOR',key:'M',grp:'w',start:[-.74,TOPR[2],0],dir:[1,0,0],pr:.3,maxReach:1.0},
+ {tank:'H',key:'Y',grp:'main',start:[HX,-1.62,0],dir:[0,0,0],pr:.46,maxReach:0,under:true}
+];
+function initWater(){
+ const tg=G();const pts=[];for(let k=0;k<=24;k++)pts.push([0,-k/24,0]);const tb=tube(pts,1,14);delete tb.t;jetMesh=mk(tb);
+ dummyTex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,dummyTex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA16F,1,1,0,gl.RGBA,gl.FLOAT,new Float32Array(4));
+ const dims={H:[HX,0,1.24,.84,0],F:[FX,0,1.24,.84,0],FIN:[0,0,.54,.54,1],GOV:[0,0,.594,.594,1],FOR:[0,0,.763,.763,1]};
+ for(const t of TANKS){const d=dims[t.id];t.hf=makeHF(d[0],d[1],d[2],d[3],d[4]);t.level=(t.wy[0]+t.wy[1])/2}
+ TANKS[1].hf.dk=.22;
+ let n=0;for(const p of PIPES)n+=p.parts.length;partCount=n;partData=new Float32Array(n*10);
+ partVAO=gl.createVertexArray();gl.bindVertexArray(partVAO);partBuf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,partBuf);gl.bufferData(gl.ARRAY_BUFFER,partData.byteLength,gl.DYNAMIC_DRAW);
+ gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,40,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,4,gl.FLOAT,false,40,12);gl.enableVertexAttribArray(2);gl.vertexAttribPointer(2,3,gl.FLOAT,false,40,28);gl.bindVertexArray(null);
+ dyeReset=true;
+}
+let dyeReset=true,simAcc=0;
+function refs(){return {main:Math.max(base.Y,base.Y*(1-base.mps-base.mpt-base.mpm))*1.25,b:Math.max(base.S,base.T,base.Y*base.mpm,base.Id,base.Gd,base.Xd)*1.3}}
+function simWater(dt){
+ const f=F,R=refs();
+ // pipes: share of capacity and speed (slow, steadier)
+ for(const p of PIPES){const q=Math.max(0,f[p.id]),ref=p.grp==='main'?R.main:R.b;p.q=q;p.a=Math.min(1,q/ref);p.v=q>0?.07+.2*Math.sqrt(p.a):0}
+ // tank levels
+ const lv={H:.62*f.Y/base.Y,F:.62*f.AE/base.Y,FIN:.5+.4*Math.tanh(3*(f.S-f.I)/base.Y),GOV:.5+.4*Math.tanh(3*(f.T-f.G)/base.Y),FOR:.5+.4*Math.tanh(3*(f.M-f.X)/base.Y)};
+ const TK={};for(const t of TANKS){const fr=Math.max(.05,Math.min(.97,lv[t.id]));t.level=t.wy[0]+fr*(t.wy[1]-t.wy[0]);TK[t.id]=t}
+ // jets
+ for(const j of JETS){const p=PIPES.find(q=>q.id===j.key),t=TK[j.tank];j.a=p.a;j.on=!j.under&&p.q>0&&j.start[1]>t.level+.03;
+  j.drop=Math.max(0,j.start[1]-t.level);j.reach=Math.min(j.maxReach,.55*Math.sqrt(j.drop)*(.4+Math.sqrt(p.a)));j.r=j.pr*.62*Math.max(.3,Math.sqrt(p.a));
+  j.hit=j.on?[j.start[0]+j.dir[0]*j.reach,j.start[2]]:[j.start[0]+j.dir[0]*.15,j.start[2]]}
+ // dye target for Firms: share of each injection in spending reaching firms
+ const Fhf=TK.F.hf;const tgt={I:.95*f.I/Math.max(1e-9,f.AE),G:.95*f.G/Math.max(1e-9,f.AE),X:.95*f.X/Math.max(1e-9,f.AE)};
+ if(dyeReset){const tot=tgt.I+tgt.G+tgt.X;for(let k=0;k<Fhf.d.length;k++)Fhf.d[k]=Fhf.mask[k]?tot:0;for(const t of TANKS){t.hf.h.fill(0);t.hf.p.fill(0);t.hf.f.fill(0)}dyeReset=false}
+ simAcc+=dt;let n=0;const SD=1/60;
+ while(simAcc>=SD&&n<2){simAcc-=SD;n++;
+  for(const j of JETS){const t=TK[j.tank],hf=t.hf,s=Math.sqrt(j.a);if(!(j.a>0))continue;
+   if(j.on){hfAdd(hf,hf.h,j.hit[0]+(Math.random()-.5)*.08,j.hit[1]+(Math.random()-.5)*.08,.06+j.r,-.0035*s*(.6+Math.random()*.8));hfAdd(hf,hf.f,j.hit[0],j.hit[1],.08+j.r*1.4,.05*s)}
+   else if(Math.random()<.35)hfAdd(hf,hf.h,j.hit[0]+(Math.random()-.5)*.2,j.hit[1]+(Math.random()-.5)*.3,.12,.0012*s);
+   if(j.tank==='F'&&tgt[j.key]!=null){let cnt=0;for(const v of Fhf.mask)cnt+=v;const w=hfAdd(Fhf,Fhf.t2,j.hit[0],j.hit[1],.22,0)||1;hfAdd(Fhf,Fhf.d,j.hit[0],j.hit[1],.22,Fhf.dk*SD*tgt[j.key]*cnt/w)}}
+  while(kicks.length){const k=kicks.shift();const j=JETS.find(q=>q.key===k.key);if(!j||k.amp<.001)continue;const hf=TK[j.tank].hf;hfAdd(hf,hf.h,j.hit[0],j.hit[1],.18,-k.amp*.5);hfAdd(hf,hf.f,j.hit[0],j.hit[1],.2,k.amp*3)}
+  for(const t of TANKS)hfStep(t.hf,SD,t.id==='F'?.35:.15);
+ }
+ for(const t of TANKS)hfUpload(t.hf);
+ // particles drift along the pipes
+ let o=0;const d=partData;
+ for(const p of PIPES){const ref=p.a,act=p.q>0?Math.round(p.parts.length*Math.min(1,.3+.7*Math.sqrt(ref))):0,Ri=p.R*.95,fh=.4+.55*ref;
+  p.parts.forEach((q,k)=>{const on=k<act;if(on){q.s+=p.v*dt*(1-.45*q.w*q.w)*(q.bub?1.05:1);if(q.s>p.L){q.s-=p.L;q.u=Math.random();q.w=Math.random()*2-1}}
+   const [c,T]=samplePipe(p,q.s),hz=smooth(.35,.85,1-Math.abs(T[1]));
+   const yb=-Ri,yt=-Ri+2*Ri*fh,y=q.bub?Math.max(yb,yt-.035-.04*q.u):yb+(yt-yb)*(.1+.78*q.u),w=Math.sqrt(Math.max(Ri*Ri-y*y,0))*.8,lat=q.w*w*Math.sign(T[0]||1);
+   const ph=[c[0],c[1]+y,c[2]+lat],rv=Ri*(.6+.38*Math.sqrt(ref))*.75,an=q.w*Math.PI,pv=[c[0]+rv*q.u*Math.cos(an),c[1],c[2]+rv*q.u*Math.sin(an)];
+   const wob=q.bub?.008*Math.sin(time*3+q.ph):0;
+   d[o]=pv[0]+(ph[0]-pv[0])*hz;d[o+1]=pv[1]+(ph[1]-pv[1])*hz+wob;d[o+2]=pv[2]+(ph[2]-pv[2])*hz;
+   d[o+3]=q.sz*(q.bub?1.2:.8);d[o+4]=q.bub?0:1;d[o+5]=on?(q.bub?.75:.55):0;d[o+6]=0;const pc=PCOL[p.grp];d[o+7]=pc[0];d[o+8]=pc[1];d[o+9]=pc[2];o+=10})}
+}
+function drawParticles(){gl.useProgram(P.part.p);const u=P.part.u;gl.uniformMatrix4fv(u.uP,false,proj);gl.uniformMatrix4fv(u.uV,false,view);gl.uniform1f(u.uPx,H/(2*Math.tan(15*Math.PI/180)));
+ gl.bindVertexArray(partVAO);gl.bindBuffer(gl.ARRAY_BUFFER,partBuf);gl.bufferSubData(gl.ARRAY_BUFFER,0,partData);gl.drawArrays(gl.POINTS,0,partCount);gl.bindVertexArray(null)}
+
+/* ================= DRAW ================= */
+let last=performance.now(),time=0,F={},selected=null,hover=null;
+function setU(pr,o){gl.useProgram(pr.p);const u=pr.u;gl.uniformMatrix4fv(u.uP,false,proj);gl.uniformMatrix4fv(u.uV,false,view);gl.uniformMatrix4fv(u.uM,false,o.M||ID);gl.uniform3fv(u.uCam,cam);
+ if(u.uT)gl.uniform1f(u.uT,time);for(const k of ['uMode','uR','uFill','uLevel','uSpeed','uGlow','uReach','uDrop','uHFOn','uDyeK','uSlope'])if(u[k]!=null)gl.uniform1f(u[k],o[k]||0);for(const k of ['uCol','uCol2','uStart','uDir'])if(u[k]!=null)gl.uniform3fv(u[k],o[k]||[0,0,0]);if(u.uHFRect)gl.uniform4fv(u.uHFRect,o.uHFRect||[0,0,1,1]);
+ if(u.uHF!=null){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,o.tex||dummyTex);gl.uniform1i(u.uHF,0)}}
+function draw(m,pr,o){setU(pr,o);gl.bindVertexArray(m.vao);gl.drawElements(gl.TRIANGLES,m.n,gl.UNSIGNED_INT,0)}
+function render(){
+ const f=F;camera();
+ gl.viewport(0,0,W,H);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);
+ gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.useProgram(P.floor.p);gl.uniform4fv(P.floor.u.uSh,SHADOWS);draw(meshes.floor,P.floor,{});gl.depthMask(true);gl.disable(gl.BLEND);
+ draw(meshes.metal,P.metal,{});
+ for(const v of VALVES){const vm=valveMeshes[v.id],ang=-open[v.id]*Math.PI*3,glow=selected===v.id?1:hover===v.id?.6:0;
+  draw(vm.stem,P.metal,{M:trz(v.c[0],v.c[1],v.c[2],0)});draw(vm.wheel,P.metal,{M:trz(v.c[0],v.c[1],v.c[2],ang),uCol:v.kind==='j'?[.19,.82,.35]:[1,.62,.04],uGlow:glow})}
+ // water (premultiplied, translucent)
+ gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+ for(const t of TANKS){const hf=t.hf;
+  draw(t.water,P.tank,{uMode:2,uLevel:t.level,uCol:t.id==='H'?CLEAR:t.id==='F'?CLEAR:mix(CLEAR,ORA,.45),uCol2:mix(CLEAR,GRN,.85),uDyeK:t.id==='F'?.55:0,tex:hf.tex,uHFOn:1,uHFRect:[hf.cx,hf.cz,hf.hx,hf.hz],uSlope:hf.N/(4*hf.hx)})}
+ gl.depthMask(false);
+ for(const p of PIPES){if(p.q<=0)continue;draw(p.mesh,P.water,{uMode:1,uR:p.R,uFill:Math.max(p.a,.03),uSpeed:p.v,uCol:WCOL[p.grp]})}
+ for(const j of JETS){if(!j.on)continue;draw(jetMesh,P.water,{uMode:3,uR:j.r,uFill:1,uSpeed:1.2,uStart:j.start,uDir:j.dir,uReach:j.reach,uDrop:j.drop,uCol:WCOL[j.grp]})}
+ drawParticles();
+ // valve glows (additive)
+ gl.blendFunc(gl.ONE,gl.ONE);
+ const pulse=touched?.55:.55+.45*Math.sin(time*2.6);
+ for(const v of VALVES){const c=v.kind==='j'?[.19,.82,.35]:[1,.62,.04];const g=(selected===v.id?1.1:hover===v.id?.95:pulse)*.85;
+  draw(glowQuad,P.glow,{M:trz(v.c[0],v.c[1],v.c[2]-.06,0,1.15),uCol:c,uGlow:g})}
+ gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+ draw(meshes.glassP,P.glass,{uGlow:0});draw(meshes.glass,P.glass,{uGlow:1});
+ gl.depthMask(true);gl.disable(gl.BLEND);
+ placeLabels();
+}
+
+/* ================= UI ================= */
+const $=id=>document.getElementById(id);
+const sel=$('country');ECON.forEach((e,i)=>{const o=document.createElement('option');o.value=i;o.textContent=e.name;sel.append(o)});
+const RATE_ROWS=[['Y','National Income','main'],['C','Consumption','main'],['S','Saving','w'],['T','Taxes','w'],['M','Imports','w'],['I','Investment','j'],['G','Government Spending','j'],['X','Exports','j']];
+$('rates').innerHTML=RATE_ROWS.map(([k,n,g],i)=>(i===2?'<p class="grp">Withdrawals</p>':i===5?'<p class="grp">Injections</p>':'')+`<div class="row"><span class="nm">${n} (${k})<span class="ar" id="a${k}"></span></span><span class="val" id="v${k}"></span><span class="bar"><i id="b${k}" style="background:${CSS[g]}"></i></span></div>`).join('');
+function trend(k){if(hist.length<2)return 0;const a=hist[hist.length-1][k],b=hist[Math.max(0,hist.length-4)][k];const r=(a-b)/Math.max(1e-9,Math.abs(b));return r>.0004?1:r<-.0004?-1:0}
+function setAr(el,d){el.textContent=d>0?'▲':d<0?'▼':'';el.className='ar'+(d>0?' up':d<0?' down':'');el.setAttribute('aria-label',d>0?'rising':d<0?'falling':'')}
+function updatePanel(){
+ const f=F,r=ratios(),d=f.J-f.W,rel=d/f.Y;
+ const e=$('eqn'),sb=$('stSub');
+ if(Math.abs(rel)<.0004){e.className='eqn';e.innerHTML='Injections <span class="op">=</span> Withdrawals';sb.className='st-sub';sb.textContent='National Income Constant.'}
+ else if(d>0){e.className='eqn up';e.innerHTML='Injections <span class="op">&gt;</span> Withdrawals';sb.className='st-sub up';sb.textContent='National Income Increasing.'}
+ else{e.className='eqn down';e.innerHTML='Injections <span class="op">&lt;</span> Withdrawals';sb.className='st-sub down';sb.textContent='National Income Decreasing.'}
+ $('jv').textContent=fmt(f.J);$('wv').textContent=fmt(f.W);
+ const gap=(r.Yeq-f.Y)/f.Y;
+ $('eq').innerHTML='Equilibrium National Income <strong>'+fmt(r.Yeq)+'</strong>'+(Math.abs(gap)>.001?' ('+(gap>0?'+':'−')+Math.abs(gap*100).toFixed(1)+'% from now)':'')+'<br>Simulated Time: Year '+simYear.toFixed(1);
+ const mx=Math.max(f.Y,f.C,f.S,f.T,f.M,f.I,f.G,f.X);
+ for(const [k] of RATE_ROWS){$('v'+k).textContent=fmt(f[k]);$('b'+k).style.width=(100*f[k]/mx).toFixed(1)+'%';setAr($('a'+k),trend(k))}
+ $('ratios').innerHTML=[['MPC (Domestic Output)',r.mpc],['MPS',r.mps],['MPT',r.mpt],['MPM',r.mpm]].map(([n,v])=>`<span>${n}</span><span>${v.toFixed(3)}</span>`).join('')+
+  `<span class="tot">MPW = MPS + MPT + MPM</span><span class="tot">${r.mpw.toFixed(3)}</span><span>Multiplier k = 1 / MPW</span><span>${r.k.toFixed(2)}</span>`;
+ for(const l of LABELS)if(l.small){l.small.textContent=fmt(f[l.key]);setAr(l.ar,trend(l.key))}
+ if(selected)syncCtrl();
+ measureLabels();charts();
+}
+function chart(id,series,colors){
+ const c=$(id),w=c.clientWidth,h=c.clientHeight,d=dpr();if(!w)return;if(c.width!==w*d){c.width=w*d;c.height=h*d}
+ const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,w,h);
+ const all=series.flat();if(!all.length)return;let lo=Math.min(...all),hi=Math.max(...all);const pad=(hi-lo)*.15||hi*.02||1;lo-=pad;hi+=pad;
+ x.strokeStyle='rgba(255,255,255,.08)';x.lineWidth=1;for(let k=0;k<3;k++){const y=8+k*(h-28)/2;x.beginPath();x.moveTo(0,y);x.lineTo(w,y);x.stroke()}
+ x.fillStyle='#a1a1aa';x.font='13px -apple-system,BlinkMacSystemFont,Inter,Segoe UI,sans-serif';x.textAlign='right';x.fillText(fmt(hi),w-2,20);x.fillText(fmt(lo),w-2,h-12);
+ const n=Math.max(...series.map(s=>s.length));
+ series.forEach((s,i)=>{x.strokeStyle=colors[i];x.lineWidth=2;x.setLineDash(colors[i].startsWith('rgba')?[5,4]:[]);x.beginPath();s.forEach((v,k)=>{const px=(k/(Math.max(n,60)-1))*(w-4)+2,py=8+(1-(v-lo)/(hi-lo))*(h-28);k?x.lineTo(px,py):x.moveTo(px,py)});x.stroke()});
+ x.setLineDash([]);
+}
+function charts(){const H2=hist.slice(-240);chart('chY',[H2.map(h=>h.Y),H2.map(h=>h.Yeq)],['#64d2ff','rgba(255,255,255,.55)']);chart('chJW',[H2.map(h=>h.J),H2.map(h=>h.W)],['#30d158','#ff9f0a'])}
+const ctrl=$('ctrl'),hint=$('hint'),range=$('cRange');
+function select(id){selected=id;const v=VALVES.find(q=>q.id===id);ctrl.hidden=false;hint.hidden=true;$('cName').textContent=v.name+' ('+v.id+')';$('cKind').textContent=v.kind==='j'?'Injection':'Withdrawal';$('cDot').style.background=CSS[v.kind];
+ LABELS.forEach(l=>l.el.classList.toggle('sel',l.valve===id));syncCtrl()}
+function deselect(){selected=null;ctrl.hidden=true;hint.hidden=false;LABELS.forEach(l=>l.el.classList.remove('sel'))}
+function syncCtrl(){const v=VALVES.find(q=>q.id===selected);range.value=Math.round(open[v.id]*200);const val=st[v.param];
+ $('cVal').innerHTML=v.kind==='j'?'<strong>'+fmt(val)+'</strong> a year':'<strong>'+v.id+' = '+val.toFixed(3)+' × Y</strong>';
+ $('cPct').textContent=Math.round(open[v.id]*200)+'% of actual'}
+function setOpen(id,o){const v=VALVES.find(q=>q.id===id);const o0=open[id];open[id]=Math.max(0,Math.min(1,o));kicks.push({key:id,amp:Math.min(.06,Math.abs(open[id]-o0)*.5)});applyValve(v);if(selected===id)syncCtrl()}
+range.addEventListener('input',()=>setOpen(selected,range.value/200));
+$('cMinus').onclick=()=>setOpen(selected,open[selected]-.025);$('cPlus').onclick=()=>setOpen(selected,open[selected]+.025);
+$('cReset').onclick=()=>setOpen(selected,.5);$('cClose').onclick=deselect;
+document.addEventListener('keydown',e=>{if(e.key==='Escape')deselect()});
+function loadCountry(i){setCountry(i);deselect();dyeReset=true;const b=base;
+ $('src').textContent=b.year+' · current US$ · World Bank and IMF';
+ $('subtitle').textContent=b.name+', '+b.year+' · Five-Sector Open Economy';
+ $('netnote').textContent=`I, G and X are shown net of their import content (${pct(b.mu)} of all spending is imported), so M counts only imports bought out of household income. Recorded ${b.year}: I ${fmt(b.I)}, G ${fmt(b.G)}, X ${fmt(b.X)}, M ${fmt(b.M)}.`;
+ $('dnote').textContent=`Data: ${SOURCE_NOTE} How the figures are built: I is the residual Y − C − G − X + M (it includes the statistical discrepancy). T is net taxes (taxes less transfers), estimated as G plus the government's overall budget balance; public investment sits in I, so T is slightly understated. S is the residual Y − T − C (household and business saving). The import content of I, G and X is netted out so that M = MPM × Y and MPC + MPS + MPT + MPM = 1 hold for every economy. Each economy starts in equilibrium because recorded injections equal recorded withdrawals. Figures are rounded approximations for teaching.`;
+ $('flag').innerHTML=b.code==='SGP'?'<div class="warn"><b>Flag: Singapore\'s Budget Balance.</b> The model uses the IMF general government measure, a surplus of 3.8% of GDP in 2024. The Ministry of Finance\'s Budget counts only the Net Investment Returns Contribution from reserves and uses April to March years; its FY2024 overall surplus was S$2.6 bn, about 0.3% of GDP. The Government tank therefore shows a larger surplus than Budget documents.</div>':'';
+ F=flows();updatePanel()}
+sel.onchange=()=>loadCountry(+sel.value);
+$('reset').onclick=()=>loadCountry(+sel.value);
+const panel=$('panel'),fab=$('fab');
+fab.onclick=()=>{panel.classList.add('open');fab.setAttribute('aria-expanded','true')};
+$('sheetX').onclick=()=>{panel.classList.remove('open');fab.setAttribute('aria-expanded','false')};
+
+/* ================= INPUT ================= */
+const ptrs=new Map();let dragMode=null,startX=0,startY=0,moved=0,pinch0=0,zoom0=1,valveStart=0,yaw0=0,pitch0=0;
+function hitValve(x,y){let best=null,bd=1e9;for(const v of VALVES){const s=toScreen(v.c);if(!s)continue;const d=Math.hypot(s[0]-x,s[1]-y);const e=toScreen([v.c[0]+.34,v.c[1],v.c[2]]);const rad=Math.max(24,(e?e[0]-s[0]:0)+8);if(d<rad&&d<bd){bd=d;best=v.id}}return best}
+const rel=e=>{const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]};
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,rel(e));const [x,y]=rel(e);moved=0;startX=x;startY=y;
+ if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch0=Math.hypot(a[0]-b[0],a[1]-b[1]);zoom0=zoom;dragMode='pinch';return}
+ const h=hitValve(x,y);if(h){dragMode='valve';touched=true;select(h);valveStart=open[h]}else{dragMode='orbit';yaw0=yaw;pitch0=pitch;cv.classList.add('drag')}});
+cv.addEventListener('pointermove',e=>{const [x,y]=rel(e);
+ if(!ptrs.has(e.pointerId)){const h=hitValve(x,y);hover=h;cv.classList.toggle('hot',!!h);return}
+ ptrs.set(e.pointerId,[x,y]);moved=Math.max(moved,Math.hypot(x-startX,y-startY));
+ if(dragMode==='pinch'&&ptrs.size===2){const [a,b]=[...ptrs.values()];zoom=Math.max(.8,Math.min(2.6,zoom0*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch0))}
+ else if(dragMode==='valve'){setOpen(selected,valveStart+((x-startX)-(y-startY))/260)}
+ else if(dragMode==='orbit'){yaw=Math.max(-.7,Math.min(.7,yaw0-(x-startX)*.004));pitch=Math.max(-.05,Math.min(.45,pitch0+(y-startY)*.003))}});
+const up=e=>{ptrs.delete(e.pointerId);cv.classList.remove('drag');if(dragMode==='orbit'&&moved<5)deselect();if(!ptrs.size)dragMode=null};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.8,Math.min(2.6,zoom*Math.exp(-e.deltaY*.001)))},{passive:false});
+if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)touched=true;
+
+/* ================= LOOP ================= */
+let acc=0,pt=0;
+function frame(now){
+ const dt=Math.min(.05,(now-last)/1000);last=now;time+=dt;
+ step(dt/2.5);F=flows();acc+=dt/2.5;simWater(dt);
+ if(acc>=.1){acc=0;const r=ratios();hist.push({Y:F.Y,Yeq:r.Yeq,J:F.J,W:F.W,C:F.C,S:F.S,T:F.T,M:F.M,I:F.I,G:F.G,X:F.X});if(hist.length>600)hist.shift()}
+ render();pt+=dt;if(pt>.15){pt=0;updatePanel()}
+ requestAnimationFrame(frame);
+}
+if(gl){
+ const ro=new ResizeObserver(resize);ro.observe(stage);resize();
+ try{build();loadCountry(0);requestAnimationFrame(t=>{last=t;frame(t)})}
+ catch(err){console.error(err);stage.insertAdjacentHTML('beforeend','<div class="fallback">The 3D model could not start: '+String(err.message).replace(/[<>&]/g,'')+'</div>')}
+}
+window.__cf={setCam(z,y,p,tx,ty){zoom=z;yaw=y;pitch=p;if(tx!=null){TARGET[0]=tx;TARGET[1]=ty}},get st(){return st},get F(){return F},ratios,setOpen,select,flows,ECON};
+}
+</script>
+</body>
+</html>
